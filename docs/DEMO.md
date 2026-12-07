@@ -30,9 +30,15 @@ Double-click a hit: the unit opens and the navigator selects it in the tree:
 
 `Ctrl+Shift+S`, type a part of the name; Enter selects it in the tree, Ctrl+Enter also opens it.
 
+![Find in tree](img/8-find.png)
+
 ## SFC jump
 
 Select a step or transition in the chart and press `Ctrl+Shift+W` to open its code. Press it again to return to the box in the chart.
+
+![Step code](img/10-sfc-code.png)
+
+![Back in the chart](img/11-sfc-back.png)
 
 ## Your own shortcuts
 

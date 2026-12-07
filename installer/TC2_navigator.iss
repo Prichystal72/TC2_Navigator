@@ -41,8 +41,8 @@ czech.LaunchNow=Spustit TC2 Navigator nyní
 
 [Icons]
 Name: "{group}\TC2 Navigator"; Filename: "{app}\TC2_navigator.exe"
-Name: "{group}\User Guide (English)"; Filename: "{app}\docs\TC2 Navigator - User Guide.txt"
-Name: "{group}\Návod k použití (česky)"; Filename: "{app}\docs\TC2 Navigator - Návod k použití.txt"
+Name: "{group}\User Guide (English)"; Filename: "{app}\docs\TC2 Navigator - User Guide.pdf"
+Name: "{group}\Návod k použití (česky)"; Filename: "{app}\docs\TC2 Navigator - Návod k použití.pdf"
 Name: "{group}\{cm:UninstallProgram,TC2 Navigator}"; Filename: "{uninstallexe}"
 
 [Tasks]
@@ -51,6 +51,7 @@ Name: "autostart"; Description: "{cm:AutoStart}"
 [Files]
 Source: "..\TC2_navigator32.exe"; DestDir: "{app}"; DestName: "TC2_navigator.exe"; Flags: ignoreversion
 Source: "..\docs\*.txt"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "..\docs\*.pdf"; DestDir: "{app}\docs"; Flags: ignoreversion
 
 [Registry]
 ; Windows XP has no UAC, a plain Run entry is enough there (Vista and newer use a scheduled task, see [Code])
