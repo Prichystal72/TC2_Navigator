@@ -1,0 +1,62 @@
+# TC2 Navigator - Návod k použití (verze 5.4.0)
+
+Verze exe: Vlastnosti -> Podrobnosti, popisek ikony v oznamovací oblasti nebo protokol.
+
+## Co to dělá?
+
+Rychle označí ve stromu projektu TwinCAT 2 (PLC Control) unitu, se kterou pracuješ,
+a umožní globální hledání v celém projektu jednou zkratkou.
+
+---
+
+## Rychlý start
+
+1. Nainstaluj `TC2_Navigator_Setup_<verze>.exe` (jazyk angličtina, němčina nebo čeština; potřebuje práva administrátora).
+   Navigátor pak běží bez okna jako ikona v oznamovací oblasti a může se spouštět s Windows.
+   Najdeš ho i v nabídce Start (TC2 Navigator: program, návody, odinstalace).
+   (Bez instalátoru: spusť `TC2_navigator32.exe` nebo na 64bitových Windows `TC2_navigator.exe`.)
+2. Otevři TwinCAT 2 projekt (PLC Control)
+3. Používej zkratky níže (fungují jen když je TwinCAT v popředí)
+
+Žádná cache, nic se negeneruje, nezáleží na tom, co je ve stromu rozbalené.
+
+---
+
+## Klávesové zkratky a myš
+
+Níže jsou výchozí zkratky, změníš je v okně nastavení (ikona -> Settings...).
+
+- `Ctrl+Shift+A` - označí ve stromu aktuálně otevřenou unitu a zapne automatický režim:
+                   dál se unita označuje sama při každém přepnutí okna editoru
+- `Ctrl+Shift+D` - automatický režim vypne
+- `Ctrl+Shift+F` - globální hledání v celém projektu (výběr objektů se přeskočí);
+                   napiš text a dej "Message window"
+- dvojklik na výsledek v okně Messages - TwinCAT unitu otevře a navigátor ji označí ve stromu
+- `Ctrl+Shift+Q` - ukončí navigátor (funguje v jakémkoli programu)
+
+Ikona v oznamovací oblasti (pravé tlačítko): automatický režim zap/vyp, nastavení zkratek, otevřít protokol, About (verze a sestavení), konec.
+Automatický režim je po startu zapnutý. Stav je vidět v popisku ikony.
+
+Protokol: `TC2_navigator.log` vedle exe (ikona -> Open log).
+
+Pokud TwinCAT běží jako administrátor, musí jako administrátor běžet i navigátor (instalátor to zařídí).
+
+---
+
+## Řešení problémů
+
+- "TwinCAT PLC Control (CoDeSys_Frame window) not found" - TwinCAT neběží nebo nemá otevřený projekt
+- "... not found in the project tree" - okno editoru není objekt projektu (např. objekt knihovny)
+
+---
+
+## Historie verzí
+
+- 5.4.0 (2026-12-07) - okno nastavení pro změnu klávesových zkratek (ukládá se do TC2_navigator.ini)
+- 5.3.0 (2026-11-19) - ikona v oznamovací oblasti, bez okna konzole, automatický režim (Ctrl+Shift+A zap / Ctrl+Shift+D vyp),
+                       rychlejší přepínání záložky stromu, jedna instance, běh jako administrátor,
+                       instalátor (EN / DE / CS) s položkami v nabídce Start a autostartem
+- 5.0.1 (2026-11-12) - návrat na funkce verze 5.0.0;
+                       oprava: 64bitový TC2_navigator.exe se zasekl při prvním hledání ve stromu
+- 5.0.0 (2026-11-12) - čtení celého stromu z paměti TC (bez cache), globální hledání Ctrl+Shift+F,
+                       dvojklik v Messages označí unitu ve stromu, verze pro Windows XP / 32bit

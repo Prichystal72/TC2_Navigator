@@ -1,0 +1,46 @@
+# Build outputs
+*.exe
+*.o
+*.obj
+*.dll
+*.pdb
+*.res
+*.lib
+*.exp
+*.a
+*.map
+
+# Runtime files (log, tree cache dumps)
+*.log
+TC2_navigator.ini
+*.json
+
+# Temporary / dump files
+*.tmp
+*.temp
+*~
+*.bak
+*.backup
+*.hex
+*.dump
+memory_dump*.txt
+quick_memory_dump*
+treeview_*.txt
+full_*.txt
+
+
+# Windows system files
+Thumbs.db
+desktop.ini
+
+# Git backup files
+*.orig
+
+# Local research notes (not published)
+notes/
+
+# Editor settings
+.vscode/
+
+# Installer output
+release/

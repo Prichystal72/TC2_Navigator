@@ -1,0 +1,32 @@
+// Resource file for TC2 Navigator: icon + version info (Properties -> Details)
+#include <winver.h>
+#include "version.h"
+#define IDI_ICON1 101
+
+IDI_ICON1 ICON "ico/icona32.ico"
+
+// Requests administrator rights (see app.manifest)
+1 24 "app.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     TCN_VER_MAJOR, TCN_VER_MINOR, TCN_VER_PATCH, TCN_BUILD
+PRODUCTVERSION  TCN_VER_MAJOR, TCN_VER_MINOR, TCN_VER_PATCH, TCN_BUILD
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription",  "TC2 Navigator - TwinCAT 2 project tree navigation"
+            VALUE "FileVersion",      TCN_FULL_STR
+            VALUE "ProductName",      "TC2 Navigator"
+            VALUE "ProductVersion",   TCN_VER_STR
+            VALUE "OriginalFilename", "TC2_navigator.exe"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

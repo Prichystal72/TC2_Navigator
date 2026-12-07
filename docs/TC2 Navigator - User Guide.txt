@@ -1,0 +1,62 @@
+# TC2 Navigator - User Guide (version 5.4.0)
+
+Exe version: Properties -> Details, the tray icon tooltip or the log.
+
+## What does it do?
+
+It quickly selects the unit you are working on in the TwinCAT 2 (PLC Control) project tree
+and provides a global search of the whole project with a single shortcut.
+
+---
+
+## Quick start
+
+1. Install `TC2_Navigator_Setup_<version>.exe` (choose English, German or Czech; administrator rights are required).
+   The navigator then runs without a window as an icon in the notification area and can start with Windows.
+   It is also in the Start menu (TC2 Navigator: program, user guides, uninstall).
+   (Without the installer: run `TC2_navigator32.exe` or, on 64-bit Windows, `TC2_navigator.exe`.)
+2. Open a TwinCAT 2 project (PLC Control)
+3. Use the shortcuts below (they work only while TwinCAT is in the foreground)
+
+No cache, nothing is generated, it does not matter what is expanded in the tree.
+
+---
+
+## Keyboard shortcuts and mouse
+
+These are the default shortcuts; change them in the settings window (tray icon -> Settings...).
+
+- `Ctrl+Shift+A` - selects the currently open unit in the tree and turns on the auto mode:
+                   from then on the unit is selected automatically whenever you switch the editor window
+- `Ctrl+Shift+D` - turns the auto mode off
+- `Ctrl+Shift+F` - global search in the whole project (the object selection is skipped);
+                   type the text and choose "Message window"
+- double-click on a result in the Messages window - TwinCAT opens the unit and the navigator selects it in the tree
+- `Ctrl+Shift+Q` - quits the navigator (works in any program)
+
+Tray icon (right-click): Auto mode on/off, Settings..., Open log, About..., Quit.
+The auto mode is on after the start. The icon tooltip shows its state.
+
+Log: `TC2_navigator.log` next to the exe (tray icon -> Open log).
+
+If TwinCAT runs as administrator, the navigator has to run as administrator too (the installer takes care of it).
+
+---
+
+## Troubleshooting
+
+- "TwinCAT PLC Control (CoDeSys_Frame window) not found" - TwinCAT is not running or has no project open
+- "... not found in the project tree" - the editor window is not a project object (e.g. a library object)
+
+---
+
+## Version history
+
+- 5.4.0 (2026-12-07) - settings window for changing the keyboard shortcuts (saved to TC2_navigator.ini)
+- 5.3.0 (2026-11-19) - tray icon, no console window, automatic mode (Ctrl+Shift+A on / Ctrl+Shift+D off),
+                       faster switching of the tree tab, single instance, runs as administrator,
+                       installer (EN / DE / CS) with Start menu entries and autostart
+- 5.0.1 (2026-11-12) - back to the 5.0.0 features;
+                       fix: the 64-bit TC2_navigator.exe hung on the first tree search
+- 5.0.0 (2026-11-12) - reads the whole tree from TwinCAT memory (no cache), global search Ctrl+Shift+F,
+                       double-click in Messages selects the unit in the tree, version for Windows XP / 32-bit
