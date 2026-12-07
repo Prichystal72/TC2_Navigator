@@ -1,4 +1,4 @@
-# TC2 Navigator - Návod k použití (verze 5.4.0)
+# TC2 Navigator - Návod k použití (verze 5.5.0)
 
 Verze exe: Vlastnosti -> Podrobnosti, popisek ikony v oznamovací oblasti nebo protokol.
 
@@ -32,6 +32,8 @@ Níže jsou výchozí zkratky, změníš je v okně nastavení (ikona -> Setting
 - `Ctrl+Shift+F` - globální hledání v celém projektu (výběr objektů se přeskočí);
                    napiš text a dej "Message window"
 - dvojklik na výsledek v okně Messages - TwinCAT unitu otevře a navigátor ji označí ve stromu
+- `Ctrl+Shift+W` - SFC: z označené krabičky do jejího kódu a zpět na krabičku v grafu
+- `Ctrl+Shift+S` - hledání ve stromu podle názvu; napiš část názvu, Enter označí, Ctrl+Enter i otevře
 - `Ctrl+Shift+Q` - ukončí navigátor (funguje v jakémkoli programu)
 
 Ikona v oznamovací oblasti (pravé tlačítko): automatický režim zap/vyp, nastavení zkratek, otevřít protokol, About (verze a sestavení), konec.
@@ -52,6 +54,8 @@ Pokud TwinCAT běží jako administrátor, musí jako administrátor běžet i n
 
 ## Historie verzí
 
+- 5.5.0 (2026-12-07) - hledání ve stromu podle názvu (Ctrl+Shift+S), skok v SFC do krabičky a zpět (Ctrl+Shift+W),
+                       fokus se vrací do editoru, takže nalezený text zůstane označený
 - 5.4.0 (2026-12-07) - okno nastavení pro změnu klávesových zkratek (ukládá se do TC2_navigator.ini)
 - 5.3.0 (2026-11-19) - ikona v oznamovací oblasti, bez okna konzole, automatický režim (Ctrl+Shift+A zap / Ctrl+Shift+D vyp),
                        rychlejší přepínání záložky stromu, jedna instance, běh jako administrátor,

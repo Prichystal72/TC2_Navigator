@@ -4,7 +4,7 @@
 
 Malý nástroj pro Windows k **TwinCAT 2 PLC Control**: ve stromu projektu označí unitu, se kterou právě pracuješ, a přidává globální hledání jednou zkratkou.
 
-**Aktuální verze:** 5.4.0 (viz [version.h](version.h)); číslo sestavení se zvyšuje při každém překladu ([build_number.h](build_number.h)) a je vidět v *About...*
+**Aktuální verze:** 5.5.0 (viz [version.h](version.h)); číslo sestavení se zvyšuje při každém překladu ([build_number.h](build_number.h)) a je vidět v *About...*
 
 ![Otevřená unita označená ve stromu projektu](docs/img/2-after.png)
 
@@ -15,6 +15,9 @@ Všechny snímky: [ukázka (anglicky)](docs/DEMO.md)
 - **Označení otevřené unity ve stromu** – najde ve stromu projektu unitu aktivního okna editoru, rozbalí jen cestu k ní a označí ji (POU se neotevře). V automatickém režimu (po startu zapnutý) to navigátor dělá sám při každém přepnutí okna editoru.
 - **Globální hledání** – jednou zkratkou otevře *Project → Global Search* pro celý projekt; výběr objektů se přeskočí.
 - **Skok z výsledků hledání** – dvojklik na řádek v okně *Messages* a navigátor označí unitu, kterou TwinCAT otevřel.
+- **Hledání ve stromu projektu** – napiš část názvu, Enter unitu, akci nebo složku označí ve stromu, Ctrl+Enter ji i otevře.
+- **Skok v SFC** – jednou klávesou z označeného kroku nebo přechodu do jeho kódu a zpět na krabičku v grafu, která zabliká. Omezení: když je krok zároveň cílem skoku (typicky `Init`), může se místo kroku označit popisek skoku.
+- **Nalezený text zůstane označený** – po označení unity ve stromu se fokus vrátí do editoru.
 - **Vlastní zkratky** – změníš je v okně *Settings...* z menu ikony.
 - Žádná cache ani nastavování: celý strom projektu se čte přímo z paměti procesu TwinCAT (za pár milisekund), nezáleží na tom, co je rozbalené nebo sbalené.
 
@@ -27,6 +30,8 @@ Zkratky fungují jen tehdy, když je TwinCAT v popředí. Níže jsou výchozí;
 | `Ctrl+Shift+A` | Označí ve stromu projektu aktuálně otevřenou unitu a zapne automatický režim (unita se pak označuje sama při každé změně aktivního editoru) |
 | `Ctrl+Shift+D` | Vypne automatický režim |
 | `Ctrl+Shift+F` | Globální hledání v celém projektu (napiš text a zvol „Message window“) |
+| `Ctrl+Shift+W` | SFC: z označeného kroku/přechodu do jeho kódu a zpět na krabičku v grafu |
+| `Ctrl+Shift+S` | Hledání podle názvu jen ve stromu projektu (Enter označí, Ctrl+Enter i otevře) |
 | `Ctrl+Shift+Q` | Ukončí navigátor (funguje všude) |
 | Dvojklik v *Messages* | Označí ve stromu unitu, kterou TwinCAT právě otevřel |
 

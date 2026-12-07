@@ -16,6 +16,8 @@
  *                   it is on after the start)
  *   Ctrl+Shift+F  - global search in the whole project (skips the object selection)
  *   Ctrl+Shift+Q  - quit the navigator
+ *   Ctrl+Shift+W  - SFC: from the selected step/transition into its code, and back to the box in the chart
+ *   Ctrl+Shift+S  - find in the project tree by name (Enter = select, Ctrl+Enter = open)
  * Mouse:
  *   double-click on a line in the Messages window -> TwinCAT opens the unit -> it is selected in the tree
  *
@@ -36,6 +38,8 @@
 #define TREE_LB_ID        11      // ListBox with the project tree
 #define MSG_LB_ID         12      // ListBox of the Messages window
 #define CMD_GLOBAL_SEARCH 45113   // Project -> Global Search...
+#define CMD_FIND          45057   // Edit -> Find... (marks the step/transition name in an SFC chart)
+#define CMD_SFC_ZOOM      47653   // Extras -> Zoom Action/Transition
 
 // indexes of the DWORD fields in a tree node
 #define N_VT      0   // vtable
@@ -54,7 +58,7 @@
 #define MAX_ROOTS 8
 #define MAX_KIDS  5000
 
-enum { EV_SYNC = WM_APP + 1, EV_AUTOOFF, EV_SEARCH, EV_MSGDBL, EV_QUIT };
+enum { EV_SYNC = WM_APP + 1, EV_AUTOOFF, EV_SEARCH, EV_MSGDBL, EV_QUIT, EV_FIND, EV_SFC };
 
 #define AUTO_POLL_MS 200   // how often the auto mode checks the active editor
 
@@ -83,7 +87,7 @@ static char   g_lastTitle[512];
 
 // ---------------------------------------------------------------- shortcuts
 // a shortcut is stored as the hotkey control gives it: low byte = virtual key, high byte = HOTKEYF_*; 0 = none
-#define HK_COUNT 4
+#define HK_COUNT 6
 #define HK(mods, vk) MAKEWORD(vk, mods)
 #define HK_CS (HOTKEYF_CONTROL | HOTKEYF_SHIFT)
 static const struct { int ev; WORD def; const char *ini, *label; } g_hk[HK_COUNT] = {
@@ -91,6 +95,8 @@ static const struct { int ev; WORD def; const char *ini, *label; } g_hk[HK_COUNT
     { EV_AUTOOFF, HK(HK_CS, 'D'), "AutoOff", "Auto mode OFF" },
     { EV_SEARCH,  HK(HK_CS, 'F'), "Search",  "Global search" },
     { EV_QUIT,    HK(HK_CS, 'Q'), "Quit",    "Quit the navigator" },
+    { EV_FIND,    HK(HK_CS, 'S'), "FindInTree", "Find in the project tree" },
+    { EV_SFC,     HK(HK_CS, 'W'), "SfcJump",  "SFC: into action / back to chart" },
 };
 static volatile WORD g_keys[HK_COUNT];      // read by the hook thread
 static volatile HWND g_settings;            // settings window while open (shortcuts are inactive then)
@@ -383,6 +389,35 @@ static bool ParseTitle(const char *title, char *name, char *parent) {
     return name[0] != 0;
 }
 
+// SFC titles:  "Aktion Step4 (ST)", "Aktion Init - Exit (ST)", "Transition Trans3 (ST)",
+//              after a jump from the search results followed by " - SEQ_Demo (PRG-AS)"
+static bool IsSfcChart(const char *title) {
+    size_t l = strlen(title);
+    return (l > 4 && !strcmp(title + l - 4, "-AS)")) || (l > 5 && !strcmp(title + l - 5, "-SFC)"));
+}
+
+static bool ParseSfcPart(const char *title, char *step, char *chart, bool *transition) {
+    static const char *prefix[] = { "Aktion ", "Action ", "Transition " };
+    step[0] = chart[0] = 0;
+    for (int i = 0; i < 3; i++) {
+        size_t n = strlen(prefix[i]);
+        if (strncmp(title, prefix[i], n)) continue;
+        if (transition) *transition = (i == 2);
+        const char *p = title + n;
+        size_t len = strcspn(p, " ");
+        if (!len || len > 255) return false;
+        memcpy(step, p, len);
+        step[len] = 0;
+        if (IsSfcChart(title)) {
+            const char *dash = NULL, *q = title;
+            while ((q = strstr(q, " - ")) != NULL) { dash = q; q += 3; }
+            if (dash) { strncpy(chart, dash + 3, 255); chart[255] = 0; StripType(chart); }
+        }
+        return true;
+    }
+    return false;
+}
+
 // ---------------------------------------------------------------- tree actions
 static void EnsureVisible(int ix) {
     RECT rc; GetClientRect(g_tree, &rc);
@@ -509,6 +544,19 @@ static bool Prepare(void) {
     return true;
 }
 
+// the chart an action was opened from = the next SFC editor below it
+static bool ChartBehind(HWND ed, char *chart) {
+    for (HWND w = GetWindow(ed, GW_HWNDNEXT); w; w = GetWindow(w, GW_HWNDNEXT)) {
+        char t[512] = "", step[256], c[256];
+        GetWindowTextA(w, t, sizeof t);
+        if (!IsSfcChart(t) || ParseSfcPart(t, step, c, NULL)) continue;
+        StripType(t);
+        strncpy(chart, t, 255); chart[255] = 0;
+        return true;
+    }
+    return false;
+}
+
 static void SyncActive(void) {
     LARGE_INTEGER t0; QueryPerformanceCounter(&t0);
     if (!Prepare()) return;
@@ -518,6 +566,12 @@ static void SyncActive(void) {
     g_lastEd = ed;
     strcpy(g_lastTitle, title);
     if (!ed || !ParseTitle(title, name, parent)) { Warn("No editor window is open."); return; }
+    char step[256], chart[256];
+    if (ParseSfcPart(title, step, chart, NULL)) {
+        if (!chart[0] && !ChartBehind(ed, chart)) return;
+        strcpy(name, chart);
+        parent[0] = 0;
+    }
 
     g_visited = 0;
     DWORD node = 0;
@@ -528,7 +582,18 @@ static void SyncActive(void) {
     if (!node) node = FindNode(name, NULL);
     if (!node) { Warn("'%s' not found in the project tree (title '%s', %d nodes searched).", name, title, g_visited); return; }
     double tFind = Ms(t0);
-    if (Reveal(node)) Ok("'%s' selected in the tree (search %.1f ms, total %.0f ms).", parent[0] ? title : name, tFind, Ms(t0));
+    // the click into the tree takes the focus: remember it and give it back, so a found text stays marked
+    DWORD tid = GetWindowThreadProcessId(g_frame, NULL);
+    GUITHREADINFO gi = { sizeof gi };
+    HWND focus = GetGUIThreadInfo(tid, &gi) ? gi.hwndFocus : NULL;
+    bool shown = Reveal(node);
+    if (focus && focus != g_tree && IsChild(ed, focus)) {
+        Sleep(120);                          // let TwinCAT process the posted click first
+        AttachThreadInput(GetCurrentThreadId(), tid, TRUE);
+        SetFocus(focus);
+        AttachThreadInput(GetCurrentThreadId(), tid, FALSE);
+    }
+    if (shown) Ok("'%s' selected in the tree (search %.1f ms, total %.0f ms).", parent[0] ? title : name, tFind, Ms(t0));
 }
 
 static BOOL CALLBACK FindSearchDlgCb(HWND h, LPARAM p) {
@@ -577,8 +642,296 @@ static void AfterMessageDblClick(HWND before) {
     SyncActive();
 }
 
+// ---------------------------------------------------------------- find in the tree
+#define IDC_FIND_EDIT 1200
+static HWND Child(HWND par, const char *cls, const char *text, DWORD style, int x, int y, int cx, int cy, int id);
+#define IDC_FIND_LIST 1201
+
+typedef struct { DWORD node; char name[64]; char label[200]; } Item;
+static Item *g_items;
+static int   g_itemCount, g_itemCap;
+static HWND  g_find;                        // search window while open
+
+static void Collect(DWORD node, const char *path, int depth) {
+    DWORD s[N_SIZE];
+    if (depth > 30 || !ReadNode(node, s)) return;
+    char t[260], sub[200] = "";
+    NodeText(s, t, sizeof t);
+    if (depth > 0) {
+        if (g_itemCount == g_itemCap) {
+            Item *p = (Item *)realloc(g_items, (g_itemCap + 512) * sizeof *p);
+            if (!p) return;
+            g_items = p;
+            g_itemCap += 512;
+        }
+        Item *it = &g_items[g_itemCount++];
+        it->node = node;
+        snprintf(it->name, sizeof it->name, "%s", t);
+        snprintf(it->label, sizeof it->label, path[0] ? "%s   -   %s" : "%s", t, path);
+        snprintf(sub, sizeof sub, path[0] ? "%s / %s" : "%s%s", path, t);
+    } else {
+        snprintf(sub, sizeof sub, "%s", "");
+    }
+    int n = (int)s[N_NKIDS];
+    if (n <= 0 || n > MAX_KIDS) return;
+    DWORD *kids = (DWORD *)malloc(n * 4);
+    if (kids && Rd(s[N_KIDS], kids, n * 4))
+        for (int i = 0; i < n; i++) Collect(kids[i], sub, depth + 1);
+    free(kids);
+}
+
+static bool Contains(const char *hay, const char *needle) {
+    size_t n = strlen(needle);
+    if (!n) return true;
+    for (; *hay; hay++) if (_strnicmp(hay, needle, n) == 0) return true;
+    return false;
+}
+
+static void FindFilter(void) {
+    char q[64] = "";
+    GetDlgItemTextA(g_find, IDC_FIND_EDIT, q, sizeof q);
+    HWND lb = GetDlgItem(g_find, IDC_FIND_LIST);
+    SendMessageA(lb, WM_SETREDRAW, FALSE, 0);
+    SendMessageA(lb, LB_RESETCONTENT, 0, 0);
+    // names starting with the text first, then names containing it
+    for (int pass = 0; pass < 2; pass++)
+        for (int i = 0; i < g_itemCount; i++) {
+            bool start = _strnicmp(g_items[i].name, q, strlen(q)) == 0;
+            if (pass == 0 ? !start : (start || !Contains(g_items[i].name, q))) continue;
+            int ix = (int)SendMessageA(lb, LB_ADDSTRING, 0, (LPARAM)g_items[i].label);
+            if (ix >= 0) SendMessageA(lb, LB_SETITEMDATA, ix, i);
+        }
+    SendMessageA(lb, LB_SETCURSEL, 0, 0);
+    SendMessageA(lb, WM_SETREDRAW, TRUE, 0);
+    InvalidateRect(lb, NULL, TRUE);
+}
+
+static void FindAccept(bool open) {
+    HWND lb = GetDlgItem(g_find, IDC_FIND_LIST);
+    int sel = (int)SendMessageA(lb, LB_GETCURSEL, 0, 0);
+    if (sel < 0) return;
+    Item it = g_items[SendMessageA(lb, LB_GETITEMDATA, sel, 0)];
+    SetForegroundWindow(g_frame);
+    DestroyWindow(g_find);
+    if (!Reveal(it.node)) return;
+    Ok("'%s' found and selected in the tree.", it.name);
+    int ix = IndexOfNode(it.node);
+    if (!open || ix < 0) return;
+    Sleep(GetDoubleClickTime() + 50);       // so the click from Reveal does not merge with the double-click
+    DWORD s[N_SIZE];
+    RECT r;
+    if (!ReadNode(it.node, s)) return;
+    SendMessage(g_tree, LB_GETITEMRECT, ix, (LPARAM)&r);
+    int ih = r.bottom - r.top; if (ih <= 0) ih = 18;
+    PostClick(g_tree, (int)s[N_LEVEL] * ih + ih * 40 / 18, (r.top + r.bottom) / 2, true);
+}
+
+// keys of the search window, called from the message loop
+static bool FindKey(const MSG *m) {
+    if (!g_find || m->message != WM_KEYDOWN || (m->hwnd != g_find && !IsChild(g_find, m->hwnd))) return false;
+    HWND lb = GetDlgItem(g_find, IDC_FIND_LIST);
+    if (m->wParam == VK_ESCAPE) { SetForegroundWindow(g_frame); DestroyWindow(g_find); return true; }
+    if (m->wParam == VK_RETURN) { FindAccept((GetKeyState(VK_CONTROL) & 0x8000) != 0); return true; }
+    if (m->wParam == VK_UP || m->wParam == VK_DOWN || m->wParam == VK_PRIOR || m->wParam == VK_NEXT) {
+        SendMessage(lb, WM_KEYDOWN, m->wParam, m->lParam);
+        return true;
+    }
+    return false;
+}
+
+static LRESULT CALLBACK FindProc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    if (m == WM_COMMAND) {
+        if (LOWORD(w) == IDC_FIND_EDIT && HIWORD(w) == EN_CHANGE && g_find) FindFilter();
+        if (LOWORD(w) == IDC_FIND_LIST && HIWORD(w) == LBN_DBLCLK) FindAccept(false);
+        return 0;
+    }
+    if (m == WM_ACTIVATE && LOWORD(w) == WA_INACTIVE) { PostMessage(h, WM_CLOSE, 0, 0); return 0; }
+    if (m == WM_DESTROY) { g_find = NULL; return 0; }
+    return DefWindowProcA(h, m, w, l);
+}
+
+static void ShowFind(void) {
+    if (g_find) { SetForegroundWindow(g_find); return; }
+    if (!Prepare()) return;
+    g_itemCount = 0;
+    for (int k = 0; k < g_rootCount; k++) {
+        DWORD s[N_SIZE]; char t[64] = "";
+        if (ReadNode(g_roots[k], s)) NodeText(s, t, sizeof t);
+        Collect(g_roots[k], "", 0);
+    }
+    static bool registered;
+    if (!registered) {
+        WNDCLASSA wc;
+        memset(&wc, 0, sizeof wc);
+        wc.lpfnWndProc = FindProc;
+        wc.hInstance = GetModuleHandleA(NULL);
+        wc.lpszClassName = "TC2NavigatorFind";
+        wc.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
+        wc.hCursor = LoadCursorA(NULL, IDC_ARROW);
+        RegisterClassA(&wc);
+        registered = true;
+    }
+    RECT tr; GetWindowRect(g_tree, &tr);
+    DWORD style = WS_POPUP | WS_CAPTION | WS_SYSMENU;
+    RECT r = { 0, 0, 460, 356 };
+    AdjustWindowRect(&r, style, FALSE);
+    HWND h = CreateWindowExA(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, "TC2NavigatorFind",
+                             "Find in tree  (Enter = select, Ctrl+Enter = open)", style,
+                             tr.left + 20, tr.top + 20, r.right - r.left, r.bottom - r.top,
+                             NULL, NULL, GetModuleHandleA(NULL), NULL);
+    if (!h) return;
+    Child(h, "EDIT", "", WS_TABSTOP | WS_BORDER | ES_AUTOHSCROLL, 8, 8, 444, 23, IDC_FIND_EDIT);
+    Child(h, "LISTBOX", "", WS_BORDER | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT, 8, 38, 444, 310, IDC_FIND_LIST);
+    g_find = h;
+    FindFilter();
+    ShowWindow(h, SW_SHOW);
+    // the key was pressed in TwinCAT: attach to its input queue, otherwise Windows may refuse the focus change
+    DWORD other = GetWindowThreadProcessId(GetForegroundWindow(), NULL), me = GetCurrentThreadId();
+    AttachThreadInput(me, other, TRUE);
+    SetForegroundWindow(h);
+    SetFocus(GetDlgItem(h, IDC_FIND_EDIT));
+    AttachThreadInput(me, other, FALSE);
+}
+
 // ---------------------------------------------------------------- hooks (own thread)
 static bool Down(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
+
+// ---------------------------------------------------------------- SFC: into the code of a box and back
+static BOOL CALLBACK OwnedDlgCb(HWND h, LPARAM p) {
+    char c[64];
+    GetClassNameA(h, c, sizeof c);
+    if (strcmp(c, "#32770") == 0 && GetWindow(h, GW_OWNER) == g_frame && IsWindowVisible(h)) { *(HWND *)p = h; return FALSE; }
+    return TRUE;
+}
+
+static HWND WaitDialog(int timeoutMs) {
+    for (int w = 0; w < timeoutMs; w += 20) {
+        HWND d = NULL;
+        EnumWindows(OwnedDlgCb, (LPARAM)&d);
+        if (d) return d;
+        Sleep(20);
+    }
+    return NULL;
+}
+
+static void CloseDialog(HWND d) {
+    PostMessage(d, WM_COMMAND, IDCANCEL, 0);
+    for (int w = 0; w < 1000 && IsWindow(d) && IsWindowVisible(d); w += 20) Sleep(20);
+}
+
+static void Blink(HWND h, RECT r) {
+    InflateRect(&r, 8, 6);
+    HDC dc = GetDC(h);
+    for (int i = 0; i < 6; i++) {           // even count -> the picture is restored
+        PatBlt(dc, r.left, r.top, r.right - r.left, r.bottom - r.top, DSTINVERT);
+        GdiFlush();
+        Sleep(130);
+    }
+    ReleaseDC(h, dc);
+}
+
+// one Edit -> Find in the chart; returns the in-place Edit TwinCAT leaves over the found name
+static HWND FindOnce(HWND sfc, const char *step) {
+    PostMessage(g_frame, WM_COMMAND, CMD_FIND, 0);
+    HWND d = WaitDialog(1500);
+    HWND combo = d ? GetDlgItem(d, 45762) : NULL;
+    HWND edit = combo ? GetDlgItem(combo, 1001) : NULL;
+    if (!edit) { Warn("The 'Find' dialog did not appear."); if (d) CloseDialog(d); return NULL; }
+    CheckDlgButton(d, 1040, BST_UNCHECKED);         // "whole words" does not find step names
+    SendMessageA(edit, WM_SETTEXT, 0, (LPARAM)"");
+    for (const char *p = step; *p; p++) PostMessageA(edit, WM_CHAR, (unsigned char)*p, 1);
+    Sleep(150);
+    // Find continues from the last hit: at the end of the chart it reports "not found", the next press wraps around
+    for (int press = 0; press < 2; press++) {
+        PostMessage(GetDlgItem(d, IDOK), BM_CLICK, 0, 0);
+        HWND msg = NULL;
+        for (int w = 0; w < 400 && !msg; w += 20) {
+            Sleep(20);
+            HWND x = NULL;
+            EnumWindows(OwnedDlgCb, (LPARAM)&x);
+            if (x && x != d) msg = x;
+        }
+        if (!msg) break;
+        CloseDialog(msg);
+        Sleep(100);
+    }
+    CloseDialog(d);
+    // the in-place Edit over the found name appears when the dialog is gone
+    HWND e = NULL;
+    for (int w = 0; w < 500 && !e; w += 20) {
+        e = FindWindowExA(sfc, NULL, "Edit", NULL);
+        if (!e) Sleep(20);
+    }
+    return e;
+}
+
+// marks the box 'step' in the active chart: Edit -> Find, then a click turns the text mark into a box selection
+static bool SelectBox(HWND chartWnd, const char *step, bool transition) {
+    HWND sfc = FindWindowExA(chartWnd, NULL, "CoDeSys_SFCWindow", NULL);
+    if (!sfc) { Warn("SFC chart window not found."); return false; }
+    // the chart (not the declarations) must have the keyboard focus, otherwise Find does not mark the box
+    DWORD tid = GetWindowThreadProcessId(g_frame, NULL), me = GetCurrentThreadId();
+    AttachThreadInput(me, tid, TRUE);
+    SetFocus(sfc);
+    AttachThreadInput(me, tid, FALSE);
+    PostClick(sfc, 30, 40, false);                  // the chart (not the declarations) must have the focus
+    Sleep(200);
+    RECT r;
+    bool found = false;
+    for (int i = 0; i < 10 && !found; i++) {        // Step4 must not stop at Step40
+        HWND e = FindOnce(sfc, step);
+        if (!e) break;
+        char t[256] = "";
+        SendMessageA(e, WM_GETTEXT, sizeof t, (LPARAM)t);
+        GetWindowRect(e, &r);
+        MapWindowPoints(NULL, sfc, (POINT *)&r, 2);
+        found = !_stricmp(t, step);
+    }
+    if (!found) { Warn("Box '%s' not found in the chart.", step); return false; }
+    // click next to the name: closes the edit and selects the whole box
+    if (transition) PostClick(sfc, r.left - 20, (r.top + r.bottom) / 2, false);
+    else            PostClick(sfc, (r.left + r.right) / 2, r.bottom + 20, false);
+    Sleep(200);
+    Blink(sfc, r);
+    return true;
+}
+
+static void SfcJump(void) {
+    if (!Attach()) return;
+    for (int w = 0; w < 1500 && (Down(VK_CONTROL) || Down(VK_SHIFT) || Down(VK_MENU)); w += 10) Sleep(10);
+    HWND ed = ActiveEditor();
+    char title[512] = "", step[256], chart[256];
+    bool transition = false;
+    if (ed) GetWindowTextA(ed, title, sizeof title);
+
+    if (ParseSfcPart(title, step, chart, &transition)) {            // back to the chart
+        if (!chart[0] && !ChartBehind(ed, chart)) { Warn("No SFC chart found for '%s'.", title); MessageBeep(MB_ICONWARNING); return; }
+        HWND target = NULL;
+        for (HWND w = GetWindow(g_mdi, GW_CHILD); w && !target; w = GetWindow(w, GW_HWNDNEXT)) {
+            char t[512] = "";
+            GetWindowTextA(w, t, sizeof t);
+            if (!IsSfcChart(t) || !strncmp(t, "Aktion ", 7) || !strncmp(t, "Action ", 7) || !strncmp(t, "Transition ", 11)) continue;
+            StripType(t);
+            if (!_stricmp(t, chart)) target = w;
+        }
+        if (!target) { Warn("The chart '%s' is not open.", chart); MessageBeep(MB_ICONWARNING); return; }
+        SendMessage(g_mdi, WM_MDIACTIVATE, (WPARAM)target, 0);
+        Sleep(100);
+        if (SelectBox(target, step, transition)) Ok("SFC: back to '%s' in '%s'.", step, chart);
+        else MessageBeep(MB_ICONWARNING);
+    } else if (IsSfcChart(title)) {                                  // into the selected box
+        PostMessage(g_frame, WM_COMMAND, CMD_SFC_ZOOM, 0);
+        HWND d = WaitDialog(700);
+        if (d) {                                                     // "New action" = the box has no code
+            CloseDialog(d);
+            Warn("SFC: the selected box has no action.");
+            MessageBeep(MB_ICONWARNING);
+        } else Ok("SFC: zoom into the selected box.");
+    } else {
+        Warn("SFC jump: the active window is not an SFC chart or a step action ('%s').", title);
+        MessageBeep(MB_ICONWARNING);
+    }
+}
 
 static LRESULT CALLBACK KbProc(int code, WPARAM wp, LPARAM lp) {
     if (code == HC_ACTION && (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN)) {
@@ -897,6 +1250,7 @@ int main(int argc, char **argv) {
     SetTimer(NULL, 1, AUTO_POLL_MS, NULL);
     while (GetMessage(&msg, NULL, 0, 0) > 0) {
         if (msg.message == EV_QUIT) break;
+        if (FindKey(&msg)) continue;
         if (g_settings && IsDialogMessageA(g_settings, &msg)) continue;
         if (msg.hwnd) { TranslateMessage(&msg); DispatchMessage(&msg); continue; }   // tray window messages
         // on repeated key presses process only the last event of the given type
@@ -906,6 +1260,8 @@ int main(int argc, char **argv) {
             case WM_TIMER:   AutoTick(); break;
             case EV_SYNC:    Info("Shortcut: select, auto mode ON"); g_auto = true; SyncActive(); TrayIcon(NIM_MODIFY); break;
             case EV_AUTOOFF: Info("Shortcut: auto mode OFF"); g_auto = false; TrayIcon(NIM_MODIFY); break;
+            case EV_FIND:    Info("Shortcut: find in tree"); ShowFind(); break;
+            case EV_SFC:     Info("Shortcut: SFC jump"); SfcJump(); break;
             case EV_SEARCH: Info("Shortcut: global search"); GlobalSearch(); break;
             case EV_MSGDBL: Info("Double-click in Messages"); AfterMessageDblClick((HWND)msg.wParam); break;
         }

@@ -4,7 +4,7 @@
 
 A small Windows tool for **TwinCAT 2 PLC Control** that selects the unit you are working on in the project tree and adds a one-key global search.
 
-**Current version:** 5.4.0 (see [version.h](version.h)); the build number is increased on every build ([build_number.h](build_number.h)) and shown in *About...*
+**Current version:** 5.5.0 (see [version.h](version.h)); the build number is increased on every build ([build_number.h](build_number.h)) and shown in *About...*
 
 ![Open unit selected in the project tree](docs/img/2-after.png)
 
@@ -15,6 +15,9 @@ All screenshots: [demo](docs/DEMO.md)
 - **Select the open unit in the tree** – finds the unit of the active editor window in the project tree, expands only the path to it and selects it (the POU is not opened). In the auto mode (on by default) the navigator does this automatically whenever you switch the editor window.
 - **Global search** – opens *Project → Global Search* for the whole project with one shortcut; the object selection step is skipped.
 - **Jump from search results** – double-click a line in the *Messages* window and the navigator selects the unit that TwinCAT opened.
+- **Find in the project tree** – type a part of a name, Enter selects the unit, action or folder in the tree, Ctrl+Enter also opens it.
+- **SFC jump** – one key goes from the selected step or transition into its code and back to the box in the chart, which blinks. Limitation: if a step is also the target of a jump (typically `Init`), the jump label may be marked instead of the step.
+- **The found text stays marked** – after the unit is selected in the tree, the focus returns to the editor.
 - **Configurable shortcuts** – change them in the *Settings...* window of the tray icon.
 - No cache and no setup: the whole project tree is read directly from the memory of the TwinCAT process (in a few milliseconds), regardless of what is expanded or collapsed.
 
@@ -27,6 +30,8 @@ The shortcuts work only while TwinCAT is the foreground window. These are the de
 | `Ctrl+Shift+A` | Select the currently open unit in the project tree and turn the auto mode on (the unit is then selected automatically whenever the active editor changes) |
 | `Ctrl+Shift+D` | Turn the auto mode off |
 | `Ctrl+Shift+F` | Global search in the whole project (type the text, then choose "Message window") |
+| `Ctrl+Shift+W` | SFC: from the selected step/transition into its code, and back to the box in the chart |
+| `Ctrl+Shift+S` | Find in the project tree by name (Enter selects, Ctrl+Enter also opens) |
 | `Ctrl+Shift+Q` | Quit the navigator (works everywhere) |
 | Double-click in *Messages* | Select the unit TwinCAT has just opened in the tree |
 

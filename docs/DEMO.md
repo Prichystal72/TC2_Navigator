@@ -26,6 +26,14 @@ Double-click a hit: the unit opens and the navigator selects it in the tree:
 
 ![Jump](img/5-jump.png)
 
+## Find in the project tree
+
+`Ctrl+Shift+S`, type a part of the name; Enter selects it in the tree, Ctrl+Enter also opens it.
+
+## SFC jump
+
+Select a step or transition in the chart and press `Ctrl+Shift+W` to open its code. Press it again to return to the box in the chart.
+
 ## Your own shortcuts
 
 Right-click the tray icon → *Settings...*

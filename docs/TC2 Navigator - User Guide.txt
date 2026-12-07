@@ -1,4 +1,4 @@
-# TC2 Navigator - User Guide (version 5.4.0)
+# TC2 Navigator - User Guide (version 5.5.0)
 
 Exe version: Properties -> Details, the tray icon tooltip or the log.
 
@@ -32,6 +32,8 @@ These are the default shortcuts; change them in the settings window (tray icon -
 - `Ctrl+Shift+F` - global search in the whole project (the object selection is skipped);
                    type the text and choose "Message window"
 - double-click on a result in the Messages window - TwinCAT opens the unit and the navigator selects it in the tree
+- `Ctrl+Shift+W` - SFC: from the selected box into its code, and back to the box in the chart
+- `Ctrl+Shift+S` - find in the project tree by name; type a part of it, Enter selects, Ctrl+Enter also opens
 - `Ctrl+Shift+Q` - quits the navigator (works in any program)
 
 Tray icon (right-click): Auto mode on/off, Settings..., Open log, About..., Quit.
@@ -52,6 +54,8 @@ If TwinCAT runs as administrator, the navigator has to run as administrator too 
 
 ## Version history
 
+- 5.5.0 (2026-12-07) - find in the project tree by name (Ctrl+Shift+S), SFC jump into a box and back (Ctrl+Shift+W),
+                       the focus returns to the editor so a found text stays marked
 - 5.4.0 (2026-12-07) - settings window for changing the keyboard shortcuts (saved to TC2_navigator.ini)
 - 5.3.0 (2026-11-19) - tray icon, no console window, automatic mode (Ctrl+Shift+A on / Ctrl+Shift+D off),
                        faster switching of the tree tab, single instance, runs as administrator,
